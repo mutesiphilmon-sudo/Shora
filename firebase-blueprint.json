@@ -1,0 +1,224 @@
+{
+  "entities": {
+    "LearnerProgress": {
+      "title": "LearnerProgress",
+      "description": "Non-PII learning and RWF financial progress record for each Shora explorer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "explorerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "levelTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "weekNumber": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "totalRwf": {
+          "type": "integer"
+        },
+        "saveRwf": {
+          "type": "integer"
+        },
+        "spendRwf": {
+          "type": "integer"
+        },
+        "shareRwf": {
+          "type": "integer"
+        },
+        "questsCompletedCount": {
+          "type": "integer"
+        },
+        "totalQuestsAllTime": {
+          "type": "integer"
+        },
+        "completedQuestIds": {
+          "type": "array"
+        },
+        "masteredQuestIds": {
+          "type": "array"
+        },
+        "quizzesCompleted": {
+          "type": "integer"
+        },
+        "quizCorrectTotal": {
+          "type": "integer"
+        },
+        "quizQuestionsTotal": {
+          "type": "integer"
+        },
+        "badgesCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "graduated"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "explorerName",
+        "levelTitle",
+        "weekNumber",
+        "xp",
+        "totalRwf",
+        "saveRwf",
+        "spendRwf",
+        "shareRwf",
+        "questsCompletedCount",
+        "totalQuestsAllTime",
+        "completedQuestIds",
+        "masteredQuestIds",
+        "quizzesCompleted",
+        "quizCorrectTotal",
+        "quizQuestionsTotal",
+        "badgesCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private PII profile isolated from public/roster learner records.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["learner", "educator"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable quiz attempt log recording topic, difficulty, accuracy, and RWF earned.",
+      "type": "object",
+      "properties": {
+        "attemptId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "explorerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["all", "earn", "budget", "save", "share"]
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["starter", "smart-saver"]
+        },
+        "correctCount": {
+          "type": "integer"
+        },
+        "totalQuestions": {
+          "type": "integer"
+        },
+        "accuracyPct": {
+          "type": "integer"
+        },
+        "rewardRwf": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "attemptId",
+        "uid",
+        "explorerName",
+        "topic",
+        "difficulty",
+        "correctCount",
+        "totalQuestions",
+        "accuracyPct",
+        "rewardRwf",
+        "createdAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized educator/administrator allowlist document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/learners/{learnerId}": {
+      "schema": { "$ref": "#/entities/LearnerProgress" },
+      "description": "Non-PII live progress records for each Shora explorer."
+    },
+    "/userPrivate/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Isolated PII profile (email/displayName/role) restricted to owner and admin."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Immutable quiz score history linked to a verified learner."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed administrator role records."
+    }
+  }
+}

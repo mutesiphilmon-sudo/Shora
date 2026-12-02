@@ -1,0 +1,6 @@
+{
+  "name": "SproutBank",
+  "description": "A gamified financial adventure where kids learn to earn, budget, save, and share through interactive neighborhood quests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

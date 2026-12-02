@@ -1,0 +1,248 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'mutesiphilmon@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAdminEmail() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidLearnerProgress(data) {
+      return data.keys().hasAll([
+        'uid',
+        'explorerName',
+        'levelTitle',
+        'weekNumber',
+        'xp',
+        'totalRwf',
+        'saveRwf',
+        'spendRwf',
+        'shareRwf',
+        'questsCompletedCount',
+        'totalQuestsAllTime',
+        'completedQuestIds',
+        'masteredQuestIds',
+        'quizzesCompleted',
+        'quizCorrectTotal',
+        'quizQuestionsTotal',
+        'badgesCount',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'explorerName',
+        'levelTitle',
+        'weekNumber',
+        'xp',
+        'totalRwf',
+        'saveRwf',
+        'spendRwf',
+        'shareRwf',
+        'questsCompletedCount',
+        'totalQuestsAllTime',
+        'completedQuestIds',
+        'masteredQuestIds',
+        'quizzesCompleted',
+        'quizCorrectTotal',
+        'quizQuestionsTotal',
+        'badgesCount',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.explorerName is string && data.explorerName.size() >= 1 && data.explorerName.size() <= 32 &&
+      data.levelTitle is string && data.levelTitle.size() >= 1 && data.levelTitle.size() <= 40 &&
+      data.weekNumber is int && data.weekNumber >= 1 && data.weekNumber <= 1000 &&
+      data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+      data.totalRwf is int && data.totalRwf >= 0 && data.totalRwf <= 100000000 &&
+      data.saveRwf is int && data.saveRwf >= 0 && data.saveRwf <= 100000000 &&
+      data.spendRwf is int && data.spendRwf >= 0 && data.spendRwf <= 100000000 &&
+      data.shareRwf is int && data.shareRwf >= 0 && data.shareRwf <= 100000000 &&
+      data.questsCompletedCount is int && data.questsCompletedCount >= 0 && data.questsCompletedCount <= 10 &&
+      data.totalQuestsAllTime is int && data.totalQuestsAllTime >= 0 && data.totalQuestsAllTime <= 100000 &&
+      data.completedQuestIds is list && data.completedQuestIds.size() <= 10 &&
+      (data.completedQuestIds.size() == 0 || data.completedQuestIds[0] is string) &&
+      data.masteredQuestIds is list && data.masteredQuestIds.size() <= 10 &&
+      (data.masteredQuestIds.size() == 0 || data.masteredQuestIds[0] is string) &&
+      data.quizzesCompleted is int && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 100000 &&
+      data.quizCorrectTotal is int && data.quizCorrectTotal >= 0 && data.quizCorrectTotal <= 1000000 &&
+      data.quizQuestionsTotal is int && data.quizQuestionsTotal >= 0 && data.quizQuestionsTotal <= 1000000 &&
+      data.badgesCount is int && data.badgesCount >= 0 && data.badgesCount <= 50 &&
+      data.status in ['active', 'graduated'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+      isValidId(data.uid) &&
+      data.email is string && data.email.size() <= 160 &&
+      data.displayName is string && data.displayName.size() <= 80 &&
+      data.role in ['learner', 'educator'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll([
+        'attemptId',
+        'uid',
+        'explorerName',
+        'topic',
+        'difficulty',
+        'correctCount',
+        'totalQuestions',
+        'accuracyPct',
+        'rewardRwf',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'attemptId',
+        'uid',
+        'explorerName',
+        'topic',
+        'difficulty',
+        'correctCount',
+        'totalQuestions',
+        'accuracyPct',
+        'rewardRwf',
+        'createdAt'
+      ]) &&
+      isValidId(data.attemptId) &&
+      isValidId(data.uid) &&
+      data.explorerName is string && data.explorerName.size() >= 1 && data.explorerName.size() <= 32 &&
+      data.topic in ['all', 'earn', 'budget', 'save', 'share'] &&
+      data.difficulty in ['starter', 'smart-saver'] &&
+      data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 50 &&
+      data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 50 &&
+      data.accuracyPct is int && data.accuracyPct >= 0 && data.accuracyPct <= 100 &&
+      data.rewardRwf is int && data.rewardRwf >= 0 && data.rewardRwf <= 50000 &&
+      data.createdAt is timestamp;
+    }
+
+    match /learners/{learnerId} {
+      allow get: if isValidId(learnerId) && (isOwner(learnerId) || isAdmin());
+      allow list: if isAdminEmail() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(learnerId) &&
+        request.auth.uid == learnerId &&
+        isValidLearnerProgress(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(learnerId) &&
+        isValidLearnerProgress(incoming()) &&
+        (isOwner(learnerId) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (incoming().status == 'active' || incoming().questsCompletedCount == 10) &&
+        (isAdmin() || (existing().status != 'graduated' && incoming().diff(existing()).affectedKeys().hasOnly([
+          'explorerName',
+          'levelTitle',
+          'weekNumber',
+          'xp',
+          'totalRwf',
+          'saveRwf',
+          'spendRwf',
+          'shareRwf',
+          'questsCompletedCount',
+          'totalQuestsAllTime',
+          'completedQuestIds',
+          'masteredQuestIds',
+          'quizzesCompleted',
+          'quizCorrectTotal',
+          'quizQuestionsTotal',
+          'badgesCount',
+          'status',
+          'updatedAt'
+        ])));
+      allow delete: if false;
+    }
+
+    match /userPrivate/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdminEmail() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserPrivate(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().role == 'learner' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserPrivate(incoming()) &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email',
+          'displayName',
+          'updatedAt'
+        ])));
+      allow delete: if false;
+    }
+
+    match /quizAttempts/{attemptId} {
+      allow get: if isValidId(attemptId) && (isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid));
+      allow list: if isAdminEmail() || (isVerifiedUser() && resource.data.uid == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(attemptId) &&
+        isValidQuizAttempt(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().attemptId == attemptId &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/learners/$(request.auth.uid));
+      allow update, delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list, write: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}
